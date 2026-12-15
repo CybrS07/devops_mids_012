@@ -3,9 +3,10 @@
 Runs in CI after the tests (pass OR fail). Uses only the standard library.
 
 Environment variables:
-  PC_TAILSCALE_IP   Tailscale IP of the PC running backend/reciever.py
+  RECEIVER_URL      Full receiver URL (Jenkins: http://host.docker.internal:5001/report)
+  PC_TAILSCALE_IP   Used only if RECEIVER_URL is not set
   RECEIVER_SECRET   Shared bearer token expected by the receiver
-  RECEIVER_PORT     (optional) default 5000
+  RECEIVER_PORT     (optional) default 5001
   TEST_JOB_RESULT   (optional) result of the test job: success/failure/cancelled
   REPORT_FILE       (optional) path to pytest json report, default report.json
   DRY_RUN           (optional) if "1", print the payload instead of sending it
@@ -49,13 +50,18 @@ def build_payload() -> dict:
     job_result = os.environ.get("TEST_JOB_RESULT", "")
     ok = total > 0 and failed == 0 and job_result in ("", "success")
 
+    env = os.environ.get
     return {
-        "repository": os.environ.get("GITHUB_REPOSITORY"),
-        "branch": os.environ.get("GITHUB_REF_NAME"),
-        "commit_sha": os.environ.get("GITHUB_SHA"),
-        "run_id": os.environ.get("GITHUB_RUN_ID"),
-        "run_number": os.environ.get("GITHUB_RUN_NUMBER"),
-        "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT"),
+        # GitHub Actions names first, Jenkins names as fallback
+        "repository": env("GITHUB_REPOSITORY") or env("GIT_URL"),
+        "branch": env("GITHUB_REF_NAME") or env("GIT_BRANCH"),
+        "commit_sha": env("GITHUB_SHA") or env("GIT_COMMIT"),
+        "run_id": env("GITHUB_RUN_ID") or env("BUILD_NUMBER"),
+        "run_number": env("GITHUB_RUN_NUMBER") or env("BUILD_NUMBER"),
+        "run_attempt": env("GITHUB_RUN_ATTEMPT"),
+        "job_name": env("JOB_NAME"),
+        "agent_name": env("NODE_NAME"),
+        "build_url": env("BUILD_URL"),
         "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "summary": {
             "total": total,
@@ -73,10 +79,10 @@ def main() -> int:
     if os.environ.get("DRY_RUN") == "1":
         return 0
 
-    ip = os.environ["PC_TAILSCALE_IP"]
-    port = os.environ.get("RECEIVER_PORT", "5000")
-    secret = os.environ["RECEIVER_SECRET"]
-    url = f"http://{ip}:{port}/report"
+    secret = os.environ.get("RECEIVER_SECRET", "fa23-bai-012")  # same default as the receiver
+    url = os.environ.get("RECEIVER_URL") or (
+        f"http://{os.environ['PC_TAILSCALE_IP']}:{os.environ.get('RECEIVER_PORT', '5001')}/report"
+    )
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode(),
@@ -95,7 +101,7 @@ def main() -> int:
         except Exception as e:  # connection refused, timeout, ...
             print(f"Attempt {attempt}: could not reach {url}: {e}")
         time.sleep(3)
-    print("Report could NOT be delivered. Is the receiver running and the PC online in Tailscale?")
+    print("Report could NOT be delivered. Is the receiver running on port 5001?")
     return 1
 
 

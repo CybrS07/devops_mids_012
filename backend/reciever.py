@@ -4,13 +4,10 @@ Receives the CI test report over HTTP and saves it as testreport.json
 (latest run) in the project root, plus a copy in reports/ for history.
 
 Start (from the project root):
-    PowerShell:  $env:RECEIVER_SECRET="<same value as the GitHub secret>"
-                 uv run python backend/reciever.py
-    bash:        RECEIVER_SECRET=<secret> uv run python backend/reciever.py
+    uv run python backend/reciever.py
 """
 import json
 import os
-import sys
 from pathlib import Path
 
 from flask import Flask, jsonify, request
@@ -19,7 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 REPORT_FILE = ROOT / "testreport.json"
 HISTORY_DIR = ROOT / "reports"
 
-RECEIVER_SECRET = os.environ.get("RECEIVER_SECRET")
+# shortcut: fixed shared secret (repo is public, receiver only on LAN/Tailscale); env var overrides it
+RECEIVER_SECRET = os.environ.get("RECEIVER_SECRET", "fa23-bai-012")
 REQUIRED = ("repository", "branch", "commit_sha", "run_id", "timestamp", "summary", "tests")
 
 app = Flask(__name__)
@@ -56,6 +54,4 @@ def receive_report():
 
 
 if __name__ == "__main__":
-    if not RECEIVER_SECRET:
-        sys.exit("Set the RECEIVER_SECRET environment variable first (same value as the GitHub secret).")
-    app.run(host="0.0.0.0", port=5000)
+    app.run(host="0.0.0.0", port=5001)

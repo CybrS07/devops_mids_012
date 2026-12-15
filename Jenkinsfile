@@ -81,12 +81,10 @@ pipeline {
 
         stage('Send Report') {
             steps {
-                withCredentials([string(credentialsId: 'receiver-secret', variable: 'RECEIVER_SECRET')]) {
-                    sh '''
-                        export PATH="$HOME/.local/bin:$PATH"
-                        uv run python scripts/send_report.py
-                    '''
-                }
+                sh '''
+                    export PATH="$HOME/.local/bin:$PATH"
+                    uv run python scripts/send_report.py
+                '''
             }
         }
     }
