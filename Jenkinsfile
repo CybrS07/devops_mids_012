@@ -9,11 +9,13 @@ pipeline {
     }
 
     triggers {
-        pollSCM('H/1 * * * *')      // check GitHub for new commits every ~2 minutes
+        pollSCM('H/2 * * * *')      // check GitHub for new commits every ~2 minutes
     }
 
     environment {
-        RECEIVER_URL = 'http://host.docker.internal:5001/report'
+        // The agent is a plain machine (not a container), so host.docker.internal doesn't exist there.
+        // Send straight to the PC running backend/reciever.py: its Tailscale IP (run `tailscale ip -4` on the PC).
+        RECEIVER_URL = 'http://100.125.194.102:5001/report'
     }
 
     stages {
