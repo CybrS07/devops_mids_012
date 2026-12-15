@@ -19,7 +19,13 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                checkout scm
+                script {
+                    // explicit checkout doesn't export GIT_* vars; copy them so the report has them
+                    def scmVars = checkout scm
+                    env.GIT_URL = scmVars.GIT_URL
+                    env.GIT_BRANCH = scmVars.GIT_BRANCH
+                    env.GIT_COMMIT = scmVars.GIT_COMMIT
+                }
             }
         }
 
