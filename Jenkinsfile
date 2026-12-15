@@ -9,7 +9,7 @@ pipeline {
     }
 
     triggers {
-        pollSCM('H/2 * * * *')      // check GitHub for new commits every ~2 minutes
+        pollSCM('H/1 * * * *')      // check GitHub for new commits every ~2 minutes
     }
 
     environment {
